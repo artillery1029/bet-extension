@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import Fastify from 'fastify';
 import type { HostConfig } from './config.js';
+import { SIMULATION_VENUES } from './protocol.js';
 import type { HostHealth, SimulationIntentRequest } from './protocol.js';
 import { IntentConflict, IntentNotFound, IntentStore } from './store.js';
 
@@ -23,7 +24,7 @@ export const intentSchema = {
         type: 'object', additionalProperties: false,
         required: ['legId', 'venue', 'marketId', 'label', 'levelIndex', 'price', 'quantity', 'stake', 'fee'],
         properties: {
-          legId: identifier, venue: { type: 'string', enum: ['polymarket', 'sx', 'limitless'] }, marketId: identifier, label,
+          legId: identifier, venue: { type: 'string', enum: SIMULATION_VENUES }, marketId: identifier, label,
           levelIndex: { type: 'integer', minimum: 0, maximum: 10000 },
           price: decimal, quantity: decimal, stake: decimal, fee: decimal,
         },

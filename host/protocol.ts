@@ -1,7 +1,9 @@
 /** Local protocol only. These records never represent platform orders or fills. */
+export const SIMULATION_VENUES = ['polymarket', 'sx', 'limitless', 'kalshi'] as const;
+
 export interface SimulationPosition {
   legId: string;
-  venue: 'polymarket' | 'sx' | 'limitless';
+  venue: (typeof SIMULATION_VENUES)[number];
   marketId: string;
   label: string;
   levelIndex: number;

@@ -128,11 +128,28 @@ describe('simulation-only local host', () => {
     expect(stored.status).toBe('SIMULATED');
   });
 
+  it('accepts and persists simulation positions for all four venues', async () => {
+    const { app, config } = host();
+    const payload = request();
+    const position = payload.positions[0]!;
+    const venues = ['polymarket', 'sx', 'limitless', 'kalshi'] as const;
+    const positions = venues.map(venue => ({ ...position, legId: `leg:${venue}`, venue }));
+    const created = await app.inject({ method: 'POST', url: '/api/intents', headers: headers(config), payload: { ...payload, positions } });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().intent.id;
+    await app.close();
+    const restarted = host(config);
+    const stored = (await restarted.app.inject({ url: `/api/intents/${id}`, headers: headers(config) })).json().intent;
+    expect(stored.request.positions).toEqual(positions);
+    expect(stored.status).toBe('SIMULATED');
+  });
+
   it('rejects live mode, unknown fields, unsafe decimal data, invalid limits and oversized bodies without saving', async () => {
     const { app, config } = host(); const base = request();
     for (const payload of [{ ...base, mode: 'live' }, { ...base, privateKey: 'never-log-this' }, { ...base, targetReturn: '-1' },
       { ...base, sourceObservedAt: '2026-02-30T19:00:00.000Z' },
       { ...base, sourceMode: 'live_trading' },
+      { ...base, positions: [{ ...base.positions[0], venue: 'unrecognized' }] },
       { ...base, positions: [{ ...base.positions[0], quantity: '0' }] }, { ...base, positions: [{ ...base.positions[0], price: '1' }] },
       { ...base, positions: [{ ...base.positions[0], native: { privateKey: 'never-log-this' } }] }]) {
       const result = await app.inject({ method: 'POST', url: '/api/intents', headers: headers(config), payload });
